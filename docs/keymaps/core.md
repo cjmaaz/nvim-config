@@ -145,10 +145,13 @@ Defined in `lua/config/keymaps.lua` (`vim.diagnostic.config` + maps). Works befo
 | `[d` | n | Previous diagnostic (float on jump) |
 | `<leader>e` | n | Show diagnostic float at cursor |
 | `<leader>td` | n | Toggle inline diagnostic virtual text |
+| `<leader>ts` | n | Toggle diagnostic signs beside line numbers |
 
 **Lists:** use [Trouble](./qol.md#trouble-luapluginstroublelua) (`<leader>xx` / `xX` / `xl`) instead of the old `<leader>q` loclist. `<leader>q…` is now [sessions](./qol.md#sessions-luapluginspersistencelua).
 
 Display: virtual text on, underline from WARN+, severity-sorted, Nerd Font / ASCII signs. `<leader>td` hides only end-of-line messages; signs, underlines and `<leader>e` floats remain available. Search `<leader>sk` for “inline diagnostics.” Commented alts in config: `virtual_lines`, full underline.
+
+`<leader>ts` hides/shows only diagnostic signs globally, restoring their configured glyphs when enabled again. Git signs, line numbers, the reserved sign column, inline messages, underlines, floats, and statusline counts are unchanged.
 
 **Deeper guide** (display settings, quieting noise, Java non-project): [diagnostics/](../diagnostics/README.md).
 

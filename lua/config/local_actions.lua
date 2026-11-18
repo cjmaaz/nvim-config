@@ -378,6 +378,7 @@ function M.setup()
     return
   end
   setup_done = true
+  M.register(require("config.local_actions.file"))
   M.register(require("config.local_actions.project"))
   M.register(require("config.local_actions.soql"))
 

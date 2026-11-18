@@ -3,12 +3,17 @@
 --------------------------------------------------------------------------------
 
 local runner = require("config.project_runner")
+local salesforce = require("config.local_actions.salesforce")
 
 return {
   id = "project",
   label = "Project",
   priority = 50,
   resolve = function(context)
+    if salesforce.is_apex_buffer(context) then
+      return nil
+    end
+
     local candidates = runner.get_actions(context.bufnr)
     if #candidates == 0 then
       return nil

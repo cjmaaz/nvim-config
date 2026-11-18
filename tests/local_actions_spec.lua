@@ -1,9 +1,10 @@
 package.loaded["config.project_context"] = dofile("lua/config/project_context.lua")
 package.loaded["config.project_runner"] = dofile("lua/config/project_runner.lua")
 package.loaded["config.local_actions"] = dofile("lua/config/local_actions.lua")
-package.loaded["config.local_actions.project"] = dofile("lua/config/local_actions/project.lua")
 package.loaded["config.local_actions.salesforce"] = dofile("lua/config/local_actions/salesforce.lua")
+package.loaded["config.local_actions.project"] = dofile("lua/config/local_actions/project.lua")
 package.loaded["config.local_actions.soql"] = dofile("lua/config/local_actions/soql.lua")
+package.loaded["config.local_actions.file"] = dofile("lua/config/local_actions/file.lua")
 
 local local_actions = package.loaded["config.local_actions"]
 local runner = package.loaded["config.project_runner"]
@@ -321,6 +322,7 @@ describe("context-aware localleader", function()
 
       local script_buf = buffer(vim.fs.joinpath(root, "scripts/setup.ts"), "typescript")
       local script_actions = local_actions.collect(script_buf)
+      assert.are.equal("Node / TypeScript", script_actions.context)
       assert.are.equal("project", script_actions.direct["\\b"][1].provider)
       assert.is_true(require("config.local_actions.salesforce")._test.is_metadata_buffer({
         filetype = "typescript",
@@ -534,16 +536,326 @@ describe("context-aware localleader", function()
     end)
   end)
 
+  describe("file path actions", function()
+    local original_setreg, original_has, original_notify, original_cwd
+    local copied, notifications
+
+    before_each(function()
+      original_setreg = vim.fn.setreg
+      original_has = vim.fn.has
+      original_notify = vim.notify
+      original_cwd = vim.fn.getcwd()
+      copied = {}
+      notifications = {}
+      vim.fn.has = function(feature)
+        return feature == "clipboard" and 1 or original_has(feature)
+      end
+      vim.fn.setreg = function(register, value, regtype)
+        copied[#copied + 1] = { register, value, regtype }
+        return 0
+      end
+      vim.notify = function(message, level)
+        notifications[#notifications + 1] = { message = message, level = level }
+      end
+      local_actions.register(require("config.local_actions.file"))
+    end)
+
+    after_each(function()
+      vim.fn.setreg = original_setreg
+      vim.fn.has = original_has
+      vim.notify = original_notify
+      vim.cmd.lcd(vim.fn.fnameescape(original_cwd))
+    end)
+
+    it("copies absolute and cwd-relative paths for files without project markers", function()
+      local root = project({ ["nested/file with spaces.txt"] = { "text" } })
+      vim.cmd.lcd(vim.fn.fnameescape(root))
+      local bufnr = buffer(vim.fs.joinpath(root, "nested/file with spaces.txt"), "text")
+      local_actions.reconcile(bufnr)
+      assert.is_truthy(mapping(bufnr, "\\y"))
+      assert.is_truthy(mapping(bufnr, "\\Y"))
+      assert.is_truthy(mapping(bufnr, "\\p"))
+      local_actions.invoke(bufnr, "<localleader>y")
+      local_actions.invoke(bufnr, "<localleader>Y")
+      assert.are.same({ "+", "nested/file with spaces.txt", "v" }, copied[1])
+      assert.are.same({ "+", vim.api.nvim_buf_get_name(bufnr), "v" }, copied[2])
+    end)
+
+    it("uses parent segments outside cwd and handles files not yet saved", function()
+      local root = project({ ["workspace"] = "directory" })
+      vim.cmd.lcd(vim.fn.fnameescape(vim.fs.joinpath(root, "workspace")))
+      local bufnr = buffer(vim.fs.joinpath(root, "new file.txt"), "text")
+      local_actions.invoke(bufnr, "<localleader>y")
+      assert.are.same({ "+", "../new file.txt", "v" }, copied[1])
+    end)
+
+    it("uses the originating window cwd rather than the active window cwd", function()
+      local root = project({
+        ["one/file.txt"] = { "text" },
+        ["two"] = "directory",
+      })
+      local win = vim.api.nvim_get_current_win()
+      local old_buf = vim.api.nvim_get_current_buf()
+      local bufnr = buffer(vim.fs.joinpath(root, "one/file.txt"), "text")
+      vim.api.nvim_win_set_buf(win, bufnr)
+      vim.cmd.lcd(vim.fn.fnameescape(vim.fs.joinpath(root, "one")))
+      vim.cmd.vsplit()
+      local other_win = vim.api.nvim_get_current_win()
+      vim.api.nvim_win_set_buf(other_win, vim.api.nvim_create_buf(false, true))
+      local other_buf = vim.api.nvim_get_current_buf()
+      vim.cmd.lcd(vim.fn.fnameescape(vim.fs.joinpath(root, "two")))
+      local_actions.invoke(bufnr, "<localleader>y")
+      vim.api.nvim_win_close(other_win, true)
+      vim.api.nvim_win_set_buf(win, old_buf)
+      vim.api.nvim_buf_delete(other_buf, { force = true })
+      assert.are.same({ "+", "file.txt", "v" }, copied[1])
+    end)
+
+    it("does not map paths in unnamed or special buffers", function()
+      for _, special in ipairs({ false, true }) do
+        local bufnr = vim.api.nvim_create_buf(true, special)
+        created_buffers[#created_buffers + 1] = bufnr
+        if special then
+          vim.api.nvim_buf_set_name(bufnr, "file-actions://special")
+        end
+        local_actions.reconcile(bufnr)
+        assert.is_nil(mapping(bufnr, "\\y"))
+        assert.is_nil(mapping(bufnr, "\\Y"))
+      end
+    end)
+
+    it("reports missing clipboard providers without claiming a successful copy", function()
+      vim.fn.has = function(feature)
+        return feature == "clipboard" and 0 or original_has(feature)
+      end
+      local root = project({ ["file.txt"] = { "text" } })
+      local_actions.invoke(buffer(vim.fs.joinpath(root, "file.txt"), "text"), "<localleader>Y")
+      assert.are.equal(0, #copied)
+      assert.are.equal(1, #notifications)
+      assert.are.equal(vim.log.levels.ERROR, notifications[1].level)
+      assert.is_truthy(notifications[1].message:find("clipboard provider", 1, true))
+    end)
+  end)
+
   describe("domain providers", function()
+    it("offers metadata actions across source types and packages without exposing Apex actions", function()
+      local cases = {
+        { path = "force-app/main/default/lwc/demo/demo.css", filetype = "css" },
+        { path = "force-app/main/default/lwc/demo/demo.js-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/lwc/demo/data.json", filetype = "json" },
+        { path = "force-app/main/default/aura/Demo/Demo.design", filetype = "xml" },
+        { path = "force-app/main/default/layouts/Account-Demo.layout-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/objects/Demo__c/Demo__c.object-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/objects/Demo__c/fields/Name__c.field-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/flows/Demo.flow-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/permissionsets/Demo.permissionset-meta.xml", filetype = "xml" },
+        { path = "force-app/main/default/staticresources/demo/styles.css", filetype = "css" },
+        { path = "force-app/main/default/wave/Demo.wdash", filetype = "json" },
+        { path = "force-app/main/default/classes/Demo.cls-meta.xml", filetype = "xml" },
+        { path = "extra/main/default/flexipages/Demo.flexipage-meta.xml", filetype = "" },
+        { path = "flat/layouts/Account-Demo.layout-meta.xml", filetype = "xml" },
+        { path = "flat/lwc/demo/demo.css", filetype = "css" },
+      }
+      local files = {
+        ["sfdx-project.json"] = {
+          '{"packageDirectories":[{"path":"force-app","default":true},{"path":"extra"},{"path":"flat"}]}',
+        },
+      }
+      for _, case in ipairs(cases) do
+        files[case.path] = { "metadata" }
+      end
+      local root = project(files)
+      local calls = {}
+      local_actions.register(require("config.local_actions.salesforce").new({
+        salesforce_root = function()
+          return root
+        end,
+        guarded_load = function(callback, bufnr)
+          callback({ bufnr = bufnr, path = vim.api.nvim_buf_get_name(bufnr), root = root })
+        end,
+        actions = function()
+          return {
+            deploy = function(ctx)
+              calls[#calls + 1] = { method = "deploy", ctx = ctx }
+            end,
+            retrieve = function(ctx)
+              calls[#calls + 1] = { method = "retrieve", ctx = ctx }
+            end,
+          }
+        end,
+      }))
+      for _, case in ipairs(cases) do
+        local bufnr = buffer(vim.fs.joinpath(root, case.path), case.filetype)
+        local collected = local_actions.collect(bufnr)
+        assert.are.equal("Salesforce", collected.context, case.path)
+        local actions = {}
+        for _, action in ipairs(collected.actions) do
+          actions[action.id] = action
+        end
+        for _, id in ipairs({ "deploy-current", "retrieve-current", "diff-current", "open-current" }) do
+          assert.is_truthy(actions[id], case.path .. ": " .. id)
+        end
+        for _, id in ipairs({ "run-anonymous", "test-current", "test-current-coverage" }) do
+          assert.is_nil(actions[id], case.path .. ": " .. id)
+        end
+        local_actions.reconcile(bufnr)
+        assert.are.equal("Local: Salesforce: save and deploy current metadata", mapping(bufnr, "\\b").desc)
+        assert.is_nil(mapping(bufnr, "\\r"))
+        assert.is_nil(mapping(bufnr, "\\t"))
+        local_actions.invoke(bufnr, "<localleader>b")
+        actions["retrieve-current"].run({ bufnr = bufnr })
+        assert.are.equal("deploy", calls[#calls - 1].method)
+        assert.are.equal("retrieve", calls[#calls].method)
+        for _, call in ipairs({ calls[#calls - 1], calls[#calls] }) do
+          assert.are.equal(bufnr, call.ctx.bufnr)
+          assert.are.equal(vim.api.nvim_buf_get_name(bufnr), call.ctx.path)
+        end
+      end
+    end)
+
+    it("does not mistake scripts, package config, or similarly named directories for metadata", function()
+      local paths = {
+        "scripts/layouts/Demo.layout-meta.xml",
+        "force-app/scripts/setup.ts",
+        "force-app/package.json",
+        "force-app/main/default/package.xml",
+        "force-app/main/default/lwc/demo/.eslintrc.json",
+        "force-app-other/main/default/flows/Demo.flow-meta.xml",
+      }
+      local files = {
+        ["sfdx-project.json"] = { '{"packageDirectories":[{"path":"force-app","default":true}]}' },
+      }
+      for _, path in ipairs(paths) do
+        files[path] = { "not metadata" }
+      end
+      local root = project(files)
+      local_actions.register(require("config.local_actions.salesforce").new({
+        salesforce_root = function()
+          return root
+        end,
+      }))
+      for _, path in ipairs(paths) do
+        local bufnr = buffer(vim.fs.joinpath(root, path), "xml")
+        assert.are.equal(0, #local_actions.collect(bufnr).actions, path)
+      end
+    end)
+
+    it("keeps Apex menus separate from Node and scopes class actions to package sources", function()
+      local root = project({
+        ["sfdx-project.json"] = { '{"packageDirectories":[{"path":"force-app","default":true}]}' },
+        ["package.json"] = { '{"scripts":{"dev":"vite","build":"vite build","test":"vitest"}}' },
+        ["force-app/main/default/classes/Demo.cls"] = { "class Demo {}" },
+        ["force-app/main/default/classes/Other.apex"] = { "class Other {}" },
+        ["scripts/Demo.cls"] = { "System.debug('hello');" },
+        ["scripts/demo.apex"] = { "System.debug('hello');" },
+        ["force-app/main/default/triggers/Demo.trigger"] = { "trigger Demo on Account (before insert) {}" },
+      })
+      local invocations = {}
+      local_actions.register(require("config.local_actions.project"))
+      local_actions.register(require("config.local_actions.salesforce").new({
+        salesforce_root = function()
+          return root
+        end,
+        guarded_load = function(callback, bufnr)
+          callback({ bufnr = bufnr })
+        end,
+        actions = function()
+          return {
+            run_anonymous = function(ctx)
+              invocations[#invocations + 1] = ctx.bufnr
+            end,
+          }
+        end,
+        cancel = function() end,
+      }))
+
+      local cases = {
+        { path = "force-app/main/default/classes/Demo.cls", filetype = "", class = true, metadata = true },
+        { path = "force-app/main/default/classes/Other.apex", filetype = "java", class = true, metadata = true },
+        { path = "scripts/Demo.cls", filetype = "apexcode" },
+        { path = "scripts/demo.apex", filetype = "apex" },
+        { path = "force-app/main/default/triggers/Demo.trigger", filetype = "apex", metadata = true },
+      }
+      for _, case in ipairs(cases) do
+        local bufnr = buffer(vim.fs.joinpath(root, case.path), case.filetype)
+        local collected = local_actions.collect(bufnr)
+        assert.are.equal("Salesforce", collected.context, case.path)
+        local ids = {}
+        for _, action in ipairs(collected.actions) do
+          assert.are.equal("salesforce", action.provider, case.path)
+          ids[action.id] = true
+        end
+        assert.is_true(ids["run-anonymous"], case.path)
+        for _, id in ipairs({ "deploy-current", "retrieve-current", "diff-current", "open-current" }) do
+          assert.are.equal(case.metadata == true, ids[id] == true, case.path .. ": " .. id)
+        end
+        for _, id in ipairs({ "test-current", "test-current-coverage" }) do
+          assert.are.equal(case.class == true, ids[id] == true, case.path .. ": " .. id)
+        end
+        local_actions.reconcile(bufnr)
+        assert.is_truthy(mapping(bufnr, "\\r"))
+        assert.are.equal(case.metadata == true, mapping(bufnr, "\\b") ~= nil)
+        assert.are.equal(case.class == true, mapping(bufnr, "\\t") ~= nil)
+        local_actions.invoke(bufnr, "<localleader>r")
+        assert.are.equal(bufnr, invocations[#invocations])
+      end
+      assert.are.equal(#cases, #invocations)
+    end)
+
+    it("replaces Node mappings when a buffer becomes Apex and removes stale class actions", function()
+      local root = project({
+        ["sfdx-project.json"] = { '{"packageDirectories":[{"path":"force-app","default":true}]}' },
+        ["package.json"] = { '{"scripts":{"dev":"vite","build":"vite build","test":"vitest"}}' },
+        ["scripts/setup.ts"] = { "export {}" },
+        ["force-app/main/default/classes/Demo.cls"] = { "class Demo {}" },
+        ["scripts/demo.apex"] = { "System.debug('hello');" },
+      })
+      local_actions.register(require("config.local_actions.project"))
+      local_actions.register(require("config.local_actions.salesforce").new({
+        salesforce_root = function()
+          return root
+        end,
+      }))
+      local bufnr = buffer(vim.fs.joinpath(root, "scripts/setup.ts"), "typescript")
+      local_actions.reconcile(bufnr)
+      assert.are.equal("Node / TypeScript", vim.b[bufnr].local_actions_context)
+      assert.is_truthy(mapping(bufnr, "\\b"))
+      assert.is_truthy(mapping(bufnr, "\\t"))
+
+      vim.api.nvim_buf_set_name(bufnr, vim.fs.joinpath(root, "force-app/main/default/classes/Demo.cls"))
+      local_actions.reconcile(bufnr)
+      assert.are.equal("Salesforce", vim.b[bufnr].local_actions_context)
+      assert.are.equal("Local: Salesforce: run current file anonymously", mapping(bufnr, "\\r").desc)
+      assert.are.equal("Local: Salesforce: save and deploy current metadata", mapping(bufnr, "\\b").desc)
+      assert.are.equal("Local: Salesforce: test under cursor", mapping(bufnr, "\\t").desc)
+
+      vim.api.nvim_buf_set_name(bufnr, vim.fs.joinpath(root, "scripts/demo.apex"))
+      local_actions.reconcile(bufnr)
+      assert.is_truthy(mapping(bufnr, "\\r"))
+      assert.is_nil(mapping(bufnr, "\\b"))
+      assert.is_nil(mapping(bufnr, "\\t"))
+
+      vim.api.nvim_buf_set_name(bufnr, vim.fs.joinpath(root, "scripts/setup.ts"))
+      local_actions.reconcile(bufnr)
+      assert.are.equal("Node / TypeScript", vim.b[bufnr].local_actions_context)
+      assert.is_truthy(mapping(bufnr, "\\b"))
+      assert.is_truthy(mapping(bufnr, "\\t"))
+    end)
+
     it("recognizes metadata below a symlinked package directory", function()
       local root = project({
         ["sfdx-project.json"] = { '{"packageDirectories":[{"path":"force-app","default":true}]}' },
         ["actual/main/default/lwc/demo/demo.ts"] = { "export {}" },
+        ["actual/main/default/flows/Demo.flow-meta.xml"] = { "<Flow />" },
       })
       assert(vim.uv.fs_symlink(vim.fs.joinpath(root, "actual"), vim.fs.joinpath(root, "force-app")))
       assert.is_true(require("config.local_actions.salesforce")._test.is_metadata_buffer({
         filetype = "typescript",
         path = vim.fs.joinpath(root, "force-app/main/default/lwc/demo/demo.ts"),
+      }, root))
+      assert.is_true(require("config.local_actions.salesforce")._test.is_metadata_buffer({
+        filetype = "xml",
+        path = vim.fs.joinpath(root, "force-app/main/default/flows/Demo.flow-meta.xml"),
       }, root))
     end)
 

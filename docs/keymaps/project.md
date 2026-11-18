@@ -17,7 +17,7 @@ Nav: [index](./README.md) · [localleader](./localleader.md) · [core](./core.md
 | `<localleader>b` (`\b`) | n | Build when the current project provides a Build action |
 | `<localleader>t` (`\t`) | n | Test when the current project provides a Test action |
 
-`<leader>` is **Space**, so use `Space`, `p`, `n` to create or `Space`, `p`, `r` for global project actions. `<localleader>` is backslash and appears only in supported project buffers—see [localleader.md](./localleader.md).
+`<leader>` is **Space**, so use `Space`, `p`, `n` to create or `Space`, `p`, `r` for global project actions. `<localleader>` is backslash: project tasks appear only in supported projects, while path-copy actions (`\y` / `\Y`) work in every named normal file buffer—see [localleader.md](./localleader.md).
 
 The flow is:
 

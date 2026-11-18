@@ -26,6 +26,8 @@ Config: `lua/config/keymaps.lua` (`vim.diagnostic.config` + jump maps).
 | --- | --- |
 | `]d` / `[d` | Next / previous (opens a float on jump) |
 | `<leader>e` | Float at cursor |
+| `<leader>td` | Toggle end-of-line diagnostic messages |
+| `<leader>ts` | Toggle diagnostic gutter signs (keeps Git signs and other diagnostic displays) |
 | `<leader>xx` | Trouble diagnostics panel |
 | `<leader>xl` | Location list in Trouble (`<leader>q…` is session management) |
 | `<leader>sd` | Telescope diagnostics |

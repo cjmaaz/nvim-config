@@ -49,6 +49,7 @@ nvim-config/
 │   ├── minimal_init.lua  # headless Plenary runtime
 │   ├── async_scoping_spec.lua # cursor/TS/linter async target regressions
 │   ├── dependency_pins_spec.lua # reproducible tool/scaffold specs
+│   ├── keymaps_spec.lua # diagnostic sign toggle isolation
 │   ├── local_actions_spec.lua # project/provider/map lifecycle specs
 │   └── salesforce/       # mocked Org Browser/security/cache/retrieve specs
 ├── init.lua              # entry: loader, leaders, require config.*
@@ -66,6 +67,7 @@ nvim-config/
     │   ├── local_actions.lua # context provider registry + owned buffer maps
     │   ├── tool_versions.lua # exact transient scaffold dependency pins
     │   ├── local_actions/
+    │   │   ├── file.lua # absolute/relative path clipboard actions
     │   │   ├── project.lua # native runner capabilities
     │   │   ├── salesforce.lua # guarded Salesforce capabilities
     │   │   └── soql.lua # standalone-safe SOQL mappings

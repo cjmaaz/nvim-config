@@ -235,6 +235,19 @@ map("n", "<leader>td", function()
   end
 end, { desc = "Toggle inline diagnostics" })
 
+local previous_signs
+map("n", "<leader>ts", function()
+  local current = vim.diagnostic.config().signs
+  if current == false then
+    vim.diagnostic.config({ signs = previous_signs or true })
+    vim.notify("Diagnostic signs enabled", vim.log.levels.INFO, { title = "Diagnostics" })
+  else
+    previous_signs = current
+    vim.diagnostic.config({ signs = false })
+    vim.notify("Diagnostic signs disabled", vim.log.levels.INFO, { title = "Diagnostics" })
+  end
+end, { desc = "Toggle diagnostic signs" })
+
 map("n", "]d", function()
   vim.diagnostic.jump({ count = 1 })
 end, { desc = "Next diagnostic" })

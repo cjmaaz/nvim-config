@@ -37,7 +37,7 @@ Only maps we actually set are listed. Built-in Vim/Neovim keys (`hjkl`, `:w`, `g
 | Key | Meaning |
 | --- | --- |
 | `<Space>` (`mapleader`) | Global leader prefix for custom maps |
-| `\` (`maplocalleader`) | Context-aware buffer/project actions (`\p`, plus available run/build/test/domain keys) |
+| `\` (`maplocalleader`) | File paths (`\y` relative / `\Y` absolute), action picker (`\p`), and available run/build/test/domain keys |
 
 Defined in `init.lua`.
 

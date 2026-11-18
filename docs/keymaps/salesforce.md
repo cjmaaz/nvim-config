@@ -60,15 +60,20 @@ Also: `:SF` then Tab for command categories.
 
 ## Context-aware localleader
 
-Salesforce project buffers add cloud actions to backslash (`\`) without removing matching Node/Vite actions from the menu:
+Salesforce local actions follow the current file, not just the presence of a Salesforce project:
 
 | Key | Where | Action |
 | --- | --- | --- |
-| `<localleader>p` (`\p`) | Any Salesforce project file | Open all relevant Salesforce and detected project actions |
-| `<localleader>b` (`\b`) | Apex/LWC/Aura metadata file | Save and deploy the current metadata |
-| `<localleader>t` (`\t`) | Apex file | Run the test under the cursor |
+| `<localleader>p` (`\p`) | Apex, recognized Salesforce metadata, or SOQL file in a Salesforce project | Open relevant file actions |
+| `<localleader>r` (`\r`) | `.cls` / `.apex` file in a Salesforce project | Run the saved file anonymously (save edits first) |
+| `<localleader>b` (`\b`) | Metadata file in a configured Salesforce package source folder | Save and deploy the current metadata |
+| `<localleader>t` (`\t`) | Apex file in a configured package's `classes/` folder | Run the test under the cursor |
 
-In an LWC JavaScript/TypeScript buffer, `\p` can show both **Salesforce** and **Node / TypeScript** sections. Salesforce’s higher-priority save-and-deploy action owns `\b`; Node still supplies `\r` and `\t` when its corresponding scripts exist. SOQL is the highest-priority file domain and preserves the four mappings documented below.
+`.cls` / `.apex` buffers never include Node/project tasks. Classes in package source folders offer deploy, retrieve, diff, open-in-org, and tests (including coverage) through `\p`; standalone Apex scripts offer anonymous execution without metadata/test actions. Ordinary Node scripts do not include Salesforce actions.
+
+Metadata detection follows `packageDirectories` in `sfdx-project.json`, not the buffer's language. Files beneath each package's `main/default/<metadata-type>/` get deploy, retrieve, diff, and open-in-org actions: LWC CSS/JS/HTML/XML/assets, Aura, Layouts, Objects/Fields, Flows, permissions, static resources, and other metadata. Direct package layouts also recognize `*-meta.xml`, Apex classes/triggers, and Aura/LWC/Visualforce/static-resource content. Package config, manifests, hidden tooling files, and project scripts outside source folders do not get these actions. Salesforce CLI resolves the metadata component from the current file and reports unsupported types or org restrictions; tests and anonymous execution remain Apex-only.
+
+In an LWC JavaScript/TypeScript buffer, `\p` still includes both **Salesforce** and **Node / TypeScript** sections. Salesforce’s higher-priority save-and-deploy action owns `\b`; Node still supplies `\r` and `\t` when its corresponding scripts exist. SOQL is the highest-priority file domain and preserves the four mappings documented below.
 
 Full behavior and project matrices: [localleader.md](./localleader.md).
 

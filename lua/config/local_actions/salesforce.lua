@@ -5,14 +5,7 @@
 local M = {}
 
 local uv = vim.uv or vim.loop
-local web_filetypes = {
-  html = true,
-  javascript = true,
-  javascriptreact = true,
-  typescript = true,
-  typescriptreact = true,
-}
-local web_metadata_roots = {
+local content_metadata_roots = {
   aura = true,
   components = true,
   lwc = true,
@@ -20,6 +13,11 @@ local web_metadata_roots = {
   staticresources = true,
 }
 local package_cache = {}
+
+function M.is_apex_buffer(context)
+  local extension = context.path and context.path:match("%.([^./\\]+)$")
+  return extension == "cls" or extension == "apex" or context.filetype == "apex" or context.filetype == "apexcode"
+end
 
 local function canonical_path(path)
   path = vim.fs.normalize(path)
@@ -68,19 +66,25 @@ local function source_relative(path, root)
       end
     end
   end
-  return best and best:gsub("^main/default/", "") or nil
+  return best and best:gsub("^main/default/", "") or nil, best and best:match("^main/default/") ~= nil
 end
 
 local function is_metadata_buffer(context, root)
   if not context.path or not root then
     return false
   end
-  local relative = source_relative(context.path, root)
+  local relative, source_tree = source_relative(context.path, root)
   local metadata_root = relative and relative:match("^([^/]+)/")
-  if metadata_root == "classes" or metadata_root == "triggers" then
-    return context.filetype == "apex" or context.filetype == "apexcode"
+  if not metadata_root or relative:match("^%.") or relative:find("/%.") then
+    return false
   end
-  return web_metadata_roots[metadata_root] == true and web_filetypes[context.filetype] == true
+  if source_tree or relative:match("%-meta%.xml$") then
+    return true
+  end
+  if metadata_root == "classes" or metadata_root == "triggers" then
+    return M.is_apex_buffer(context)
+  end
+  return content_metadata_roots[metadata_root] == true
 end
 
 function M.new(deps)
@@ -100,6 +104,12 @@ function M.new(deps)
     resolve = function(context)
       local root = deps.salesforce_root(context.bufnr)
       if not root then
+        return nil
+      end
+
+      local apex = M.is_apex_buffer(context)
+      local metadata = is_metadata_buffer(context, root)
+      if not apex and not metadata and context.filetype ~= "soql" then
         return nil
       end
 
@@ -145,7 +155,7 @@ function M.new(deps)
         },
       }
 
-      if is_metadata_buffer(context, root) then
+      if metadata then
         vim.list_extend(actions, {
           {
             id = "retrieve-current",
@@ -172,7 +182,18 @@ function M.new(deps)
         })
       end
 
-      if context.filetype == "apex" or context.filetype == "apexcode" then
+      if apex then
+        actions[#actions + 1] = {
+          id = "run-anonymous",
+          label = "Run current file anonymously",
+          desc = "Salesforce: run current file anonymously",
+          slot = "run",
+          run = sf_method(bufnr, "run_anonymous"),
+        }
+      end
+
+      local relative = apex and context.path and source_relative(context.path, root)
+      if relative and relative:match("^classes/") then
         actions[#actions + 1] = {
           id = "test-current",
           label = "Run Apex test under cursor",
