@@ -13,6 +13,7 @@ Nav: [index](./README.md) · [project](./project.md) · [salesforce](./salesforc
 | `<localleader>p` (`\p`) | Show every action available for the current file/project |
 | `<localleader>y` (`\y`) | Copy the current file's path relative to the working directory to the system clipboard |
 | `<localleader>Y` (`\Y`) | Copy the current file's absolute path to the system clipboard |
+| `<localleader>n` (`\n`) | Copy the current file's name (basename with extension, no directories) to the system clipboard |
 | `<localleader>r` (`\r`) | Run; Apex runs the current saved file anonymously; project tasks open a picker when several exist |
 | `<localleader>b` (`\b`) | Build; Salesforce metadata uses save-and-deploy |
 | `<localleader>t` (`\t`) | Test; SOQL intentionally overrides this with Tooling API query |

@@ -378,6 +378,27 @@ function M.capture_visual(bufnr)
   return visual_selection(bufnr or api.nvim_get_current_buf())
 end
 
+--- Run UI-opening work from the captured buffer without stealing focus back.
+-- nvim_buf_call/nvim_win_call restore the previous window on return, so a
+-- picker, float, or sidebar opened inside them loses the cursor.
+function M.run_in_buffer(ctx, callback)
+  if not ctx or not ctx.bufnr or not api.nvim_buf_is_valid(ctx.bufnr) then
+    return
+  end
+  if api.nvim_get_current_buf() == ctx.bufnr then
+    return callback()
+  end
+  local win = ctx.win
+  if not (win and api.nvim_win_is_valid(win) and api.nvim_win_get_buf(win) == ctx.bufnr) then
+    win = vim.fn.bufwinid(ctx.bufnr)
+  end
+  if win and win ~= -1 and api.nvim_win_is_valid(win) then
+    api.nvim_set_current_win(win)
+    return callback()
+  end
+  return api.nvim_buf_call(ctx.bufnr, callback)
+end
+
 function M.run_query_selection(input, captured_query)
   with_context(input, function(ctx)
     local query = captured_query or visual_selection(ctx.bufnr)
@@ -800,7 +821,7 @@ end
 
 function M.metadata_list(input)
   with_context(input, function(ctx)
-    api.nvim_buf_call(ctx.bufnr, function()
+    M.run_in_buffer(ctx, function()
       require("config.salesforce.browser").open()
     end)
   end)
@@ -808,7 +829,7 @@ end
 
 function M.metadata_refresh(input, common)
   with_context(input, function(ctx)
-    api.nvim_buf_call(ctx.bufnr, function()
+    M.run_in_buffer(ctx, function()
       if common then
         require("config.salesforce.metadata").refresh_common()
       else

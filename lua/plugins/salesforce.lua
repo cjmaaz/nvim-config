@@ -34,10 +34,7 @@ end
 local project_caps = {}
 
 local function in_captured_buffer(ctx, callback)
-  if not ctx or not ctx.bufnr or not vim.api.nvim_buf_is_valid(ctx.bufnr) then
-    return
-  end
-  return vim.api.nvim_buf_call(ctx.bufnr, callback)
+  return sf_actions().run_in_buffer(ctx, callback)
 end
 
 local function sf_term_windows()
@@ -484,11 +481,9 @@ plugin.init = function()
   vim.api.nvim_create_user_command("SF", function(opts)
     local bufnr = vim.api.nvim_get_current_buf()
     guarded_load(function()
-      if vim.api.nvim_buf_is_valid(bufnr) then
-        vim.api.nvim_buf_call(bufnr, function()
-          vim.cmd("SF" .. (opts.args ~= "" and (" " .. opts.args) or ""))
-        end)
-      end
+      sf_actions().run_in_buffer({ bufnr = bufnr }, function()
+        vim.cmd("SF" .. (opts.args ~= "" and (" " .. opts.args) or ""))
+      end)
     end, bufnr)
   end, {
     nargs = "*",

@@ -120,11 +120,9 @@ function M.new(deps)
           label = "Open Org Browser",
           run = function(invocation)
             deps.guarded_load(function(ctx)
-              if ctx and vim.api.nvim_buf_is_valid(ctx.bufnr) then
-                vim.api.nvim_buf_call(ctx.bufnr, function()
-                  vim.cmd("Neotree sf_org toggle left")
-                end)
-              end
+              deps.actions().run_in_buffer(ctx, function()
+                vim.cmd("Neotree sf_org toggle left")
+              end)
             end, invocation and invocation.bufnr or bufnr)
           end,
         },
@@ -133,11 +131,9 @@ function M.new(deps)
           label = "Open metadata/package.xml browser",
           run = function(invocation)
             deps.guarded_load(function(ctx)
-              if ctx and vim.api.nvim_buf_is_valid(ctx.bufnr) then
-                vim.api.nvim_buf_call(ctx.bufnr, function()
-                  require("config.salesforce.browser").open()
-                end)
-              end
+              deps.actions().run_in_buffer(ctx, function()
+                require("config.salesforce.browser").open()
+              end)
             end, invocation and invocation.bufnr or bufnr)
           end,
         },

@@ -106,6 +106,10 @@ end
 
 function M.with_context(state, callback)
   if state.bufnr and vim.api.nvim_buf_is_valid(state.bufnr) and state.sf_org_project_root then
+    -- nvim_buf_call restores the previous window, stealing focus from pickers.
+    if vim.api.nvim_get_current_buf() == state.bufnr then
+      return callback()
+    end
     return vim.api.nvim_buf_call(state.bufnr, callback)
   end
   return callback()
