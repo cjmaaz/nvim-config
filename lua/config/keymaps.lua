@@ -16,13 +16,51 @@ local map = vim.keymap.set
 
 -- --- Buffers (not tabpages: leave gt / gT alone) ---
 
+-- Buffer cycling always runs in an editor window. Running :bnext inside a
+-- sidebar (neo-tree, Org Browser) makes neo-tree bdelete the target buffer to
+-- move it into a split; if that buffer is the one already on screen, the editor
+-- window closes and close_if_last_window quits Neovim.
+local function is_editor_window(win)
+  return vim.api.nvim_win_is_valid(win)
+    and vim.api.nvim_win_get_config(win).relative == ""
+    and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
+end
+
+local function editor_window()
+  local current = vim.api.nvim_get_current_win()
+  if is_editor_window(current) then
+    return current
+  end
+  local previous = vim.fn.win_getid(vim.fn.winnr("#"))
+  if previous ~= 0 and is_editor_window(previous) then
+    return previous
+  end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if is_editor_window(win) then
+      return win
+    end
+  end
+end
+
+local function cycle_buffers(command)
+  return function()
+    local win = editor_window()
+    if not win then
+      return
+    end
+    vim.api.nvim_set_current_win(win)
+    vim.cmd(command)
+  end
+end
+
 -- Cycle through the buffer list.
-map("n", "<S-h>", "<cmd>bprevious<CR>", { desc = "Previous buffer" }) -- Shift+h
-map("n", "<S-l>", "<cmd>bnext<CR>", { desc = "Next buffer" }) -- Shift+l
+map("n", "<S-h>", cycle_buffers("bprevious"), { desc = "Previous buffer" }) -- Shift+h
+map("n", "<S-l>", cycle_buffers("bnext"), { desc = "Next buffer" }) -- Shift+l
+-- map("n", "<S-l>", "<cmd>bnext<CR>", { desc = "Next buffer" }) -- unguarded; unsafe from sidebars
 
 -- Unimpaired-style ]/[ families (same color within a/A and b/B in which-key).
-map("n", "]b", "<cmd>bnext<CR>", { desc = "Next buffer" })
-map("n", "[b", "<cmd>bprevious<CR>", { desc = "Previous buffer" })
+map("n", "]b", cycle_buffers("bnext"), { desc = "Next buffer" })
+map("n", "[b", cycle_buffers("bprevious"), { desc = "Previous buffer" })
 -- Uppercase [B/]B are owned by bufferline.lua for visual reordering.
 -- map("n", "]B", "<cmd>blast<CR>", { desc = "Last buffer" }) -- previous behavior
 -- map("n", "[B", "<cmd>bfirst<CR>", { desc = "First buffer" }) -- previous behavior

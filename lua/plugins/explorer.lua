@@ -40,6 +40,24 @@ return {
     branch = "v3.x", -- stable v3 API
     -- branch = "main", -- bleeding edge
     cmd = "Neotree",
+    -- `nvim <dir>`: load before VimEnter so neo-tree's setup hijacks the directory.
+    -- Otherwise netrw opens it and leaves a listed directory buffer in the bufferline.
+    init = function()
+      vim.api.nvim_create_autocmd("BufEnter", {
+        group = vim.api.nvim_create_augroup("neo_tree_start_directory", { clear = true }),
+        desc = "Start neo-tree when Neovim opens a directory",
+        once = true,
+        callback = function()
+          if package.loaded["neo-tree"] or vim.fn.argc() == 0 then
+            return
+          end
+          local stat = vim.uv.fs_stat(vim.fn.argv(0))
+          if stat and stat.type == "directory" then
+            require("neo-tree")
+          end
+        end,
+      })
+    end,
     dependencies = {
       "nvim-lua/plenary.nvim",
       "MunifTanjim/nui.nvim",

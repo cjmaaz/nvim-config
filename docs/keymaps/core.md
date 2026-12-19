@@ -22,6 +22,8 @@ Nav: [index](./README.md) · [git](./git.md) · [explorer](./explorer.md) · [te
 | `<leader>bo` | n | Delete other saved file buffers |
 | `<leader>bi` | n | Delete hidden saved file buffers |
 
+`<S-h>` / `<S-l>` / `[b` / `]b` always cycle in an editor window: pressed from a sidebar (neo-tree, Org Browser, terminal, help) they jump back to the previous editor window first. Running `:bnext` inside neo-tree would otherwise make it move the file into a split and, with `close_if_last_window`, could quit Neovim.
+
 `[B` / `]B` follows LazyVim’s bufferline-reorder convention and is discoverable through `<leader>sk` by searching “Move buffer.” The previous first/last-buffer behavior and `<A-h>` / `<A-l>` reorder alternatives remain commented in config.
 
 Bulk cleanup preserves the current buffer, every modified buffer, terminals, plugin/special buffers, and unlisted scratch buffers. “Hidden” means not displayed in any window on any tabpage; “other” can replace files shown in other windows while preserving the window layout.

@@ -46,3 +46,62 @@ describe("diagnostic sign toggle", function()
     end
   end)
 end)
+
+describe("buffer cycling", function()
+  local function file_buffer(name)
+    local bufnr = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_buf_set_name(bufnr, vim.fs.joinpath(vim.fn.tempname(), name))
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { name })
+    return bufnr
+  end
+
+  local function press(lhs)
+    vim.fn.maparg(lhs, "n", false, true).callback()
+  end
+
+  local editor_win, sidebar_win, sidebar_buf, first, second
+
+  before_each(function()
+    dofile("lua/config/keymaps.lua")
+    vim.cmd("silent! only")
+    first = file_buffer("first.txt")
+    second = file_buffer("second.txt")
+    editor_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(editor_win, first)
+    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+      if bufnr ~= first and bufnr ~= second and vim.bo[bufnr].buflisted then
+        vim.api.nvim_buf_delete(bufnr, { force = true })
+      end
+    end
+    sidebar_buf = vim.api.nvim_create_buf(false, true)
+    vim.cmd("topleft vsplit")
+    sidebar_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(sidebar_win, sidebar_buf)
+  end)
+
+  after_each(function()
+    vim.cmd("silent! only")
+    for _, bufnr in ipairs({ first, second, sidebar_buf }) do
+      if vim.api.nvim_buf_is_valid(bufnr) then
+        vim.api.nvim_buf_delete(bufnr, { force = true })
+      end
+    end
+  end)
+
+  for _, lhs in ipairs({ "<S-l>", "<S-h>", "]b", "[b" }) do
+    it(lhs .. " from a sidebar cycles the editor window and leaves the sidebar intact", function()
+      press(lhs)
+      assert.are.equal(editor_win, vim.api.nvim_get_current_win())
+      assert.are.equal(second, vim.api.nvim_win_get_buf(editor_win))
+      assert.are.equal(sidebar_buf, vim.api.nvim_win_get_buf(sidebar_win))
+      assert.is_true(vim.api.nvim_buf_is_valid(first))
+    end)
+  end
+
+  it("does nothing when no editor window is open", function()
+    vim.api.nvim_win_close(editor_win, true)
+    press("<S-l>")
+    assert.are.equal(sidebar_win, vim.api.nvim_get_current_win())
+    assert.are.equal(sidebar_buf, vim.api.nvim_get_current_buf())
+  end)
+end)
