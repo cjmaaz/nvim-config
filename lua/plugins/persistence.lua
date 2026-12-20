@@ -6,15 +6,11 @@
 -- Cheatsheet: docs/keymaps/qol.md
 --------------------------------------------------------------------------------
 
-local function started_bare()
-  return vim.fn.argc() == 0 and #vim.v.argv == 1 and not vim.g.started_with_stdin
-end
-
 return {
   {
     "folke/persistence.nvim",
 
-    -- Load at UI startup so bare `nvim` can restore before normal interaction.
+    -- Load at startup so sessions are saved from the first launch.
     event = "VimEnter",
     -- event = "BufReadPre", -- manual restore only; slightly less blank-start work
     -- lazy = false, -- always load at startup (rarely needed)
@@ -34,20 +30,10 @@ return {
     },
 
     config = function(_, opts)
-      local persistence = require("persistence")
-      persistence.setup(opts)
-
-      if started_bare() then
-        vim.schedule(function()
-          local current = persistence.current()
-          local unbranched = persistence.current({ branch = false })
-          if vim.fn.filereadable(current) == 1 or vim.fn.filereadable(unbranched) == 1 then
-            persistence.load() -- prefer the launch directory (and current branch)
-          else
-            persistence.load({ last = true }) -- otherwise resume the latest workspace
-          end
-        end)
-      end
+      require("persistence").setup(opts)
+      -- Bare `nvim` shows the dashboard (config/dashboard.lua), whose "Restore last
+      -- session" button replaces the old automatic restore.
+      -- if bare: persistence.load() or persistence.load({ last = true }) -- old auto-restore
     end,
 
     keys = {

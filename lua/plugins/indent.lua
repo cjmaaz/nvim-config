@@ -249,6 +249,7 @@ return {
 
         exclude = {
           filetypes = {
+            "dashboard",
             "help",
             "lazy",
             "mason",

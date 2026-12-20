@@ -67,6 +67,10 @@ map("n", "[a", "<cmd>previous<CR>", { desc = "Previous argument" })
 map("n", "]A", "<cmd>last<CR>", { desc = "Last argument" })
 map("n", "[A", "<cmd>first<CR>", { desc = "First argument" })
 
+-- Home screen (config/dashboard.lua): project view for cwd, or recent projects.
+map("n", "<leader>qh", "<cmd>Dashboard<CR>", { desc = "Home (this project)" })
+map("n", "<leader>qH", "<cmd>Dashboard!<CR>", { desc = "Home (recent projects)" })
+
 -- Close the current buffer (window often stays; next buffer fills it).
 map("n", "<leader>bd", "<cmd>bdelete<CR>", { desc = "Delete buffer" })
 -- map("n", "<leader>bd", "<cmd>bdelete!<CR>", { desc = "Delete buffer (force)" }) -- discards unsaved

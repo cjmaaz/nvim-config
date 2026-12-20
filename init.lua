@@ -30,5 +30,7 @@ require("config.local_actions").setup()
 require("config.lazy")
 -- Loads lua/config/autocmds.lua
 require("config.autocmds")
+-- Home screen for `nvim <dir>` (project) and bare `nvim` (recent projects).
+require("config.dashboard").setup()
 -- Reveals dangerous invisible / confusable Unicode in code buffers.
 require("config.gremlins").setup()

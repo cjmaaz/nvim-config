@@ -26,6 +26,7 @@ Only maps we actually set are listed. Built-in Vim/Neovim keys (`hjkl`, `:w`, `g
 | LSP / completion / formatting / lint | [lsp.md](./lsp.md) |
 | Salesforce (sf.nvim) | [salesforce.md](./salesforce.md) |
 | Comment / TODO / window context | [comment.md](./comment.md) |
+| Dashboard (home screen, recent files / projects) | [dashboard.md](./dashboard.md) |
 | QoL (sessions, Trouble, surround, flash, undotree) | [qol.md](./qol.md) |
 | which-key | [which-key.md](./which-key.md) |
 | UI cheat sheet | [below](#ui-notes) |
@@ -61,7 +62,8 @@ Defined in `init.lua`.
 | Lint (nvim-lint) | `<leader>cl` · `<leader>tl` toggle auto · lazy Mason — [lsp.md](./lsp.md#linting-luapluginslintinglua) |
 | Salesforce | `<leader>S…` · Org Browser `SE` · metadata/package.xml `Su` · Vlocity `SV` · SOQL `SQ`/`Sq` — [salesforce.md](./salesforce.md) |
 | Docs / comments / TODO | Neogen `cn`; `gcc`; colored annotations; search `st`; Trouble tree `xt` — [comment.md](./comment.md) |
-| QoL | Bare-`nvim` session resume · Gremlins · Trouble · surround · flash · undotree · yanky · dial · rainbow · colorizer — [qol.md](./qol.md) |
+| Dashboard | `nvim <dir>` project view · bare `nvim` recent projects · `<leader>qh` / `<leader>qH` — [dashboard.md](./dashboard.md) |
+| QoL | Sessions · Gremlins · Trouble · surround · flash · undotree · yanky · dial · rainbow · colorizer — [qol.md](./qol.md) |
 | Colorscheme | Noctis Bordo on `#18181B`; italic comments/keywords/types/properties and bold control flow/parameters |
 | which-key | `<Space>` then wait — [which-key.md](./which-key.md) |
 | Plugin manager | `:Lazy` |

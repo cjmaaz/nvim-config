@@ -8,6 +8,7 @@ The keymap cheatsheet lives in **[`docs/keymaps/`](./keymaps/README.md)** (split
 | [keymaps/core.md](./keymaps/core.md) | Buffers, windows, motion, diagnostics and sign toggle |
 | [keymaps/git.md](./keymaps/git.md) | gitsigns |
 | [keymaps/explorer.md](./keymaps/explorer.md) | neo-tree |
+| [keymaps/dashboard.md](./keymaps/dashboard.md) | Home screen: recent files/projects, launchers |
 | [keymaps/localleader.md](./keymaps/localleader.md) | File-path copying, context-aware actions and Apex anonymous execution |
 | [keymaps/telescope.md](./keymaps/telescope.md) | Search pickers |
 | [keymaps/treesitter.md](./keymaps/treesitter.md) | Highlight / folds / pairs |
