@@ -20,6 +20,12 @@ vim.g.maplocalleader = "\\" -- common pair with Space leader
 vim.g.have_nerd_font = true -- terminal uses a Nerd Font
 -- vim.g.have_nerd_font = false -- ASCII / plain icons only
 
+-- Neovim 0.13+ opens directories in its own `filetype=directory` browser while
+-- netrw stays loaded; both grab the same buffer, leaving a listed "/" tab that
+-- <leader>bd cannot close. Keep netrw as the only directory browser.
+vim.g.loaded_nvim_dir_plugin = 1 -- netrw handles `nvim .` / :edit <dir>
+-- vim.g.loaded_nvim_dir_plugin = nil -- use the 0.13 built-in browser (:help dir)
+
 -- Loads lua/config/options.lua
 require("config.options")
 -- Loads lua/config/keymaps.lua (after leaders above so <leader> maps resolve)
