@@ -74,6 +74,7 @@ describe("buffer cycling", function()
       end
     end
     sidebar_buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[sidebar_buf].filetype = "neo-tree"
     vim.cmd("topleft vsplit")
     sidebar_win = vim.api.nvim_get_current_win()
     vim.api.nvim_win_set_buf(sidebar_win, sidebar_buf)
@@ -89,7 +90,7 @@ describe("buffer cycling", function()
   end)
 
   for _, lhs in ipairs({ "<S-l>", "<S-h>", "]b", "[b" }) do
-    it(lhs .. " from a sidebar cycles the editor window and leaves the sidebar intact", function()
+    it(lhs .. " from neo-tree cycles the editor window and leaves the tree intact", function()
       press(lhs)
       assert.are.equal(editor_win, vim.api.nvim_get_current_win())
       assert.are.equal(second, vim.api.nvim_win_get_buf(editor_win))
@@ -98,7 +99,15 @@ describe("buffer cycling", function()
     end)
   end
 
-  it("does nothing when no editor window is open", function()
+  it("cycles in place outside neo-tree", function()
+    vim.bo[sidebar_buf].filetype = ""
+    press("<S-l>")
+    assert.are.equal(sidebar_win, vim.api.nvim_get_current_win())
+    assert.are.equal(first, vim.api.nvim_win_get_buf(sidebar_win))
+    assert.are.equal(first, vim.api.nvim_win_get_buf(editor_win))
+  end)
+
+  it("does nothing from neo-tree when no editor window is open", function()
     vim.api.nvim_win_close(editor_win, true)
     press("<S-l>")
     assert.are.equal(sidebar_win, vim.api.nvim_get_current_win())

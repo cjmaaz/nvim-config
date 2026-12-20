@@ -95,7 +95,7 @@ Focus must be **in** the tree (click it or move with `<C-h>` if it’s on the le
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| `hijack_netrw_behavior` | `open_default` | Opening a directory uses neo-tree instead of netrw. `nvim .` loads neo-tree at startup so no listed directory buffer is left in the bufferline; the empty placeholder buffer is dropped once a file replaces it |
+| `hijack_netrw_behavior` | `open_default` | Opening a directory uses neo-tree instead of netrw |
 | `follow_current_file` | on | Tree tracks the file you’re editing |
 | `use_libuv_file_watcher` | on | Auto-refresh when files change outside Neovim |
 | Active sources | filesystem + guarded `sf_org` | Explicit keys switch sources; Buffer picker and LazyGit replace redundant Buffer/Git views |

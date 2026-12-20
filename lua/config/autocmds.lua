@@ -90,28 +90,25 @@ api.nvim_create_autocmd("BufWipeout", {
   end,
 })
 
--- Drop untouched [No Name] buffers once a real file replaces them (e.g. the
--- placeholder neo-tree leaves after `nvim .`), so they don't linger in the bufferline.
-local function is_pristine_scratch(bufnr)
-  return api.nvim_buf_is_valid(bufnr)
-    and vim.bo[bufnr].buflisted
-    and vim.bo[bufnr].buftype == ""
-    and not vim.bo[bufnr].modified
-    and api.nvim_buf_get_name(bufnr) == ""
-    and api.nvim_buf_line_count(bufnr) == 1
-    and api.nvim_buf_get_lines(bufnr, 0, 1, false)[1] == ""
-end
-
-api.nvim_create_autocmd("BufHidden", {
+-- `nvim .` keeps the directory argument as a hidden, listed buffer while netrw
+-- draws its listing in a separate unlisted one. That leftover shows up as a
+-- bufferline entry, and :bnext onto it lets neo-tree (once loaded) hijack it.
+api.nvim_create_autocmd("FileType", {
   group = group,
-  desc = "Delete empty unnamed buffers when they are hidden",
-  callback = function(event)
-    if not is_pristine_scratch(event.buf) then
-      return
-    end
+  pattern = "netrw",
+  desc = "Drop the hidden directory buffer netrw leaves listed",
+  callback = function()
     vim.schedule(function()
-      if is_pristine_scratch(event.buf) and #vim.fn.win_findbuf(event.buf) == 0 then
-        pcall(api.nvim_buf_delete, event.buf, {})
+      for _, bufnr in ipairs(api.nvim_list_bufs()) do
+        if
+          vim.bo[bufnr].buflisted
+          and vim.bo[bufnr].buftype == ""
+          and not vim.bo[bufnr].modified
+          and vim.fn.isdirectory(api.nvim_buf_get_name(bufnr)) == 1
+          and #vim.fn.win_findbuf(bufnr) == 0
+        then
+          pcall(api.nvim_buf_delete, bufnr, {})
+        end
       end
     end)
   end,

@@ -22,7 +22,9 @@ Nav: [index](./README.md) · [git](./git.md) · [explorer](./explorer.md) · [te
 | `<leader>bo` | n | Delete other saved file buffers |
 | `<leader>bi` | n | Delete hidden saved file buffers |
 
-`<S-h>` / `<S-l>` / `[b` / `]b` always cycle in an editor window: pressed from a sidebar (neo-tree, Org Browser, terminal, help) they jump back to the previous editor window first. Running `:bnext` inside neo-tree would otherwise make it move the file into a split and, with `close_if_last_window`, could quit Neovim.
+Pressed inside neo-tree (file tree or Org Browser), `<S-h>` / `<S-l>` / `[b` / `]b` cycle in the previous editor window instead. Running `:bnext` inside neo-tree makes it move the file into a split and, with `close_if_last_window`, could quit Neovim. Everywhere else they are plain `:bprevious` / `:bnext`.
+
+`nvim .` still opens netrw. The hidden directory buffer netrw leaves listed is dropped as soon as the listing opens, so it never shows as a bufferline entry.
 
 `[B` / `]B` follows LazyVim’s bufferline-reorder convention and is discoverable through `<leader>sk` by searching “Move buffer.” The previous first/last-buffer behavior and `<A-h>` / `<A-l>` reorder alternatives remain commented in config.
 
