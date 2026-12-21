@@ -16,6 +16,7 @@ Nav: [index](./README.md) · [project](./project.md) · [salesforce](./salesforc
 | `<localleader>n` (`\n`) | Copy the current file's name (basename with extension, no directories) to the system clipboard |
 | `<localleader>r` (`\r`) | Run; Apex runs the current saved file anonymously; project tasks open a picker when several exist |
 | `<localleader>b` (`\b`) | Build; Salesforce metadata uses save-and-deploy |
+| `<localleader>R` (`\R`) | Salesforce metadata only: retrieve the current file from the target org |
 | `<localleader>t` (`\t`) | Test; SOQL intentionally overrides this with Tooling API query |
 
 Path actions work in every named normal file buffer, including files outside supported projects and new files not yet saved. Relative paths use the originating window's working directory (or the current cwd for hidden buffers), including `../` for files outside it. Both copy characterwise, without a trailing newline.
@@ -59,9 +60,9 @@ Examples:
 - A normal Node file uses `\r` dev/start, `\b` build, and `\t` test.
 - An LWC JavaScript file can show both Salesforce and Node actions in `\p`; Salesforce save-and-deploy owns `\b`, while Node still owns `\r` and `\t`.
 - An ordinary Salesforce-project script such as `scripts/setup.ts` keeps Node’s `\b`; metadata actions follow the configured Salesforce package source folders, not the filetype.
-- LWC CSS/XML/assets, Layouts, Objects/Fields, Flows, permissions, and other files under a configured package's `main/default/<metadata-type>/` use `\b` for save-and-deploy; `\p` includes retrieve, diff, and open-in-org. Direct package layouts also recognize `*-meta.xml` files and Apex/Aura/LWC/Visualforce/static-resource content. Salesforce CLI validates the actual metadata type.
+- LWC CSS/XML/assets, Layouts, Objects/Fields, Flows, permissions, and other files under a configured package's `main/default/<metadata-type>/` use `\b` for save-and-deploy and `\R` for retrieve; `\p` also includes diff and open-in-org. Direct package layouts also recognize `*-meta.xml` files and Apex/Aura/LWC/Visualforce/static-resource content. Salesforce CLI validates the actual metadata type.
 - `.cls` and `.apex` files show Salesforce actions plus common file utilities, never Node/project tasks (even before their Apex filetype is set). `\r` runs the saved file anonymously; save edits first.
-- Apex files under a configured package's `classes/` folder also use `\b` for save-and-deploy and `\t` for the test under the cursor. Retrieve, diff, open-in-org, and coverage tests are available in `\p`. Apex scripts outside metadata folders do not offer deploy/retrieve/test actions.
+- Apex files under a configured package's `classes/` folder also use `\b` for save-and-deploy, `\R` for retrieve, and `\t` for the test under the cursor. Diff, open-in-org, and coverage tests are available in `\p`. Apex scripts outside metadata folders do not offer deploy/retrieve/test actions.
 - A SOQL draft preserves `\f` fields, `\o` SObject, `\r` standard query, and `\t` Tooling query.
 
 Mappings are buffer-local and re-evaluated after entering, renaming, or changing the file/project. The registry removes only mappings it owns; a foreign buffer-local mapping is preserved and reported instead of overwritten.

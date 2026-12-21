@@ -156,6 +156,8 @@ function M.new(deps)
           {
             id = "retrieve-current",
             label = "Retrieve current metadata",
+            desc = "Salesforce: retrieve current metadata",
+            lhs = "<localleader>R",
             run = sf_method(bufnr, "retrieve"),
           },
           {

@@ -133,6 +133,7 @@ return {
 
           -- Retrieve / metadata inventory (Sr Sm Su SU SE) → azure
           { pattern = "retrieve current file", icon = "󰇚", color = "azure" },
+          { pattern = "retrieve current metadata", icon = "󰇚", color = "azure" },
           { pattern = "pick cached metadata to retrieve", icon = "󰉓", color = "azure" },
           { pattern = "toggle org browser", icon = "󰢎", color = "azure" },
           { pattern = "refresh metadata inventory", icon = "󰓅", color = "azure" },

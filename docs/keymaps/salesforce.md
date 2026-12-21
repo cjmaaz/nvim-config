@@ -67,9 +67,10 @@ Salesforce local actions follow the current file, not just the presence of a Sal
 | `<localleader>p` (`\p`) | Apex, recognized Salesforce metadata, or SOQL file in a Salesforce project | Open relevant file actions |
 | `<localleader>r` (`\r`) | `.cls` / `.apex` file in a Salesforce project | Run the saved file anonymously (save edits first) |
 | `<localleader>b` (`\b`) | Metadata file in a configured Salesforce package source folder | Save and deploy the current metadata |
+| `<localleader>R` (`\R`) | Metadata file in a configured Salesforce package source folder | Retrieve the current metadata from the target org |
 | `<localleader>t` (`\t`) | Apex file in a configured package's `classes/` folder | Run the test under the cursor |
 
-`.cls` / `.apex` buffers never include Node/project tasks. Classes in package source folders offer deploy, retrieve, diff, open-in-org, and tests (including coverage) through `\p`; standalone Apex scripts offer anonymous execution without metadata/test actions. Ordinary Node scripts do not include Salesforce actions.
+`.cls` / `.apex` buffers never include Node/project tasks. Classes in package source folders offer deploy, retrieve, diff, open-in-org, and tests (including coverage) through `\p`, with deploy and retrieve also on `\b` / `\R`; standalone Apex scripts offer anonymous execution without metadata/test actions. Ordinary Node scripts do not include Salesforce actions.
 
 Metadata detection follows `packageDirectories` in `sfdx-project.json`, not the buffer's language. Files beneath each package's `main/default/<metadata-type>/` get deploy, retrieve, diff, and open-in-org actions: LWC CSS/JS/HTML/XML/assets, Aura, Layouts, Objects/Fields, Flows, permissions, static resources, and other metadata. Direct package layouts also recognize `*-meta.xml`, Apex classes/triggers, and Aura/LWC/Visualforce/static-resource content. Package config, manifests, hidden tooling files, and project scripts outside source folders do not get these actions. Salesforce CLI resolves the metadata component from the current file and reports unsupported types or org restrictions; tests and anonymous execution remain Apex-only.
 
