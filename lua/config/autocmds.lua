@@ -13,8 +13,10 @@ api.nvim_create_autocmd("TextYankPost", {
   group = group,
   desc = "Highlight yanked text",
   callback = function()
-    vim.highlight.on_yank({ timeout = 180 }) -- CodeOSS timing
-    -- vim.hl.on_yank() -- Kickstart default timeout
+    -- 0.13 deprecates vim.hl.on_yank() in favor of vim.hl.hl_op(); 0.12 has only on_yank.
+    local flash = vim.hl.hl_op or vim.hl.on_yank
+    flash({ timeout = 180 }) -- CodeOSS timing
+    -- flash() -- Kickstart default timeout
   end,
 })
 
@@ -46,6 +48,11 @@ api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
 local pending_cursor_restore = {}
 local function restore_cursor(bufnr, win)
   if not api.nvim_buf_is_valid(bufnr) or not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) ~= bufnr then
+    return false
+  end
+  -- Nvim 0.13+ runs autocmds for hidden buffers in a temporary autocmd window;
+  -- a cursor set there is discarded, so wait for a real window instead.
+  if vim.fn.win_gettype(win) == "autocmd" then
     return false
   end
   local mark = api.nvim_buf_get_mark(bufnr, '"')
