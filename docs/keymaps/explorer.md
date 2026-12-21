@@ -82,6 +82,7 @@ Focus must be **in** the tree (click it or move with `<C-h>` if it’s on the le
 | `H` | Toggle **hidden** / filtered items (dotfiles + gitignored) — shown dimmed when on |
 | `/` | Fuzzy find files in the tree |
 | `D` | Fuzzy find **directories** |
+| `f` | Filter on submit: type, then `Enter` to search. `Esc` (insert or normal) closes the box |
 | `[g` / `]g` | Previous / next **Git-modified** file |
 | `o` | Open the **order-by** menu (`on` name, `om` modified, `og` Git status, …) |
 | `e` | Toggle automatic width expansion; off returns to the base width |

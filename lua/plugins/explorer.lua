@@ -203,6 +203,22 @@ return {
 
     config = function(_, opts)
       require("neo-tree").setup(opts)
+
+      -- Neo-tree only maps <Esc> to close for the `/` finder. The `f` filter box
+      -- (a prompt buffer) would otherwise drop to normal mode and stay open, so `r`/`R`
+      -- start a replace and <leader> maps fire. Rename/create prompts map their own <Esc> later.
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("neo_tree_filter_esc", { clear = true }),
+        pattern = "neo-tree-popup",
+        callback = function(event)
+          vim.keymap.set({ "i", "n" }, "<Esc>", function()
+            vim.cmd("stopinsert")
+            pcall(vim.api.nvim_win_close, 0, true) -- BufLeave hook runs Neo-tree's own cleanup
+          end, { buffer = event.buf, nowait = true, desc = "Close filter box" })
+          -- vim.keymap.set("i", "<Esc>", "<Esc>", { buffer = event.buf }) -- stock: Esc leaves the box open in normal mode
+        end,
+      })
+
       apply_neo_tree_hl()
       vim.api.nvim_create_autocmd("ColorScheme", {
         group = vim.api.nvim_create_augroup("neo_tree_hl", { clear = true }),
